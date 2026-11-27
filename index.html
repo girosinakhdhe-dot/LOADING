@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Zdno</title>
+	<style>
+		@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;700&display=swap');
+
+		* {
+			margin: 0;
+			padding: 0;
+			box-sizing: border-box;
+		}
+
+		html, body {
+			width: 100%;
+			height: 100%;
+			overflow: hidden;
+			background: #090506;
+			color: #f3ecec;
+			font-family: 'Space Grotesk', sans-serif;
+			cursor: default;
+		}
+
+		canvas#bg {
+			position: fixed;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			z-index: 1;
+			pointer-events: none;
+		}
+
+		.layout {
+			position: relative;
+			z-index: 2;
+			width: 100%;
+			height: 100%;
+			display: grid;
+			grid-template-rows: 1fr auto;
+			padding: 36px 44px;
+		}
+
+		.center {
+			align-self: center;
+			max-width: 780px;
+		}
+
+		.brand {
+			font-size: clamp(4.5rem, 11vw, 8.5rem);
+			font-weight: 700;
+			line-height: 0.92;
+			letter-spacing: -0.04em;
+			color: #e11d2a;
+			text-transform: uppercase;
+		}
+
+		.meta {
+			margin-top: 14px;
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 14px;
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.85rem;
+			letter-spacing: 0.04em;
+			color: #b9a6a8;
+		}
+
+		.meta-sep {
+			color: #e11d2a;
+		}
+
+		.map-name {
+			color: #f3ecec;
+		}
+
+		.tip-wrap {
+			margin-top: 34px;
+			padding-left: 16px;
+			border-left: 2px solid #e11d2a;
+			max-width: 640px;
+		}
+
+		#text_tips {
+			display: block;
+			font-size: 1rem;
+			line-height: 1.5;
+			color: #dfd3d4;
+			transition: opacity 0.25s ease;
+		}
+
+		.footer {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			gap: 20px;
+			padding-top: 18px;
+			border-top: 1px solid rgba(225, 29, 42, 0.2);
+			font-family: 'JetBrains Mono', monospace;
+			font-size: 0.78rem;
+			color: #8c7779;
+		}
+
+		#status {
+			color: #e11d2a;
+		}
+
+		@media (max-width: 640px) {
+			.layout {
+				padding: 24px;
+			}
+			.footer {
+				flex-direction: column;
+				align-items: flex-start;
+				gap: 8px;
+			}
+		}
+	</style>
+</head>
+<body>
+	<canvas id="bg"></canvas>
+
+	<div class="layout">
+		<div class="center">
+			<h1 class="brand" id="title">Zdno</h1>
+			<div class="meta">
+				<span id="info">by Викентий &amp; Adidas</span>
+				<span class="meta-sep">/</span>
+				<span class="map-name" id="map">ОЖИДАНИЕ КАРТЫ</span>
+			</div>
+			<div class="tip-wrap">
+				<span id="text_tips" tip=""></span>
+			</div>
+		</div>
+
+		<div class="footer">
+			<span id="status">LOADING</span>
+			<span>zcity-help.ru // paranoiaism // discord.gg/acJRc8JgVQ</span>
+		</div>
+	</div>
+
+	<audio id="music" src="music.mp3" autoplay loop preload="auto"></audio>
+
+	<script>
+		const music = document.getElementById('music');
+		music.volume = 0.35;
+
+		function playMusic() {
+			try {
+				const promise = music.play();
+				if (promise && typeof promise.catch === 'function') {
+					promise.catch(() => {});
+				}
+			} catch (e) {}
+		}
+
+		playMusic();
+		window.addEventListener('DOMContentLoaded', playMusic);
+		window.addEventListener('load', playMusic);
+		setTimeout(playMusic, 250);
+		setTimeout(playMusic, 1000);
+		document.addEventListener('pointerdown', playMusic, { once: true });
+
+		const canvas = document.getElementById('bg');
+		const ctx = canvas.getContext('2d');
+
+		function resize() {
+			canvas.width = window.innerWidth;
+			canvas.height = window.innerHeight;
+		}
+		resize();
+		window.addEventListener('resize', resize);
+
+		const lines = Array.from({ length: 14 }, (_, i) => ({
+			yRatio: (i + 1) / 15,
+			speed: 0.00008 + (i % 3) * 0.00003,
+			phase: i * 0.7
+		}));
+
+		function draw() {
+			const t = performance.now() * 0.001;
+			ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+			const grad = ctx.createRadialGradient(
+				canvas.width * 0.22,
+				canvas.height * 0.45,
+				20,
+				canvas.width * 0.22,
+				canvas.height * 0.45,
+				canvas.width * 0.65
+			);
+			grad.addColorStop(0, 'rgba(225, 29, 42, 0.11)');
+			grad.addColorStop(1, 'rgba(9, 5, 6, 0)');
+			ctx.fillStyle = grad;
+			ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+			for (let i = 0; i < lines.length; i++) {
+				const l = lines[i];
+				const y = ((l.yRatio + t * l.speed) % 1) * canvas.height;
+				const alpha = 0.04 + (Math.sin(t * 1.4 + l.phase) + 1) * 0.025;
+				ctx.strokeStyle = `rgba(225, 29, 42, ${alpha.toFixed(3)})`;
+				ctx.lineWidth = 1;
+				ctx.beginPath();
+				ctx.moveTo(0, y);
+				ctx.lineTo(canvas.width, y);
+				ctx.stroke();
+			}
+
+			requestAnimationFrame(draw);
+		}
+		requestAnimationFrame(draw);
+
+		const tips = {
+			ru: [
+				"Если человек ведет себя подозрительно, это не совсем причина для убийства",
+				"ZCITY PLAYER старался быть добрым...",
+				"Поверь, лучше не говори: ляг на пол.",
+				"Напиши !skip если хочешь доказать что ты нуб",
+				"Изначальная идея нашего сервера, быть заменой оригинальному Z-CITY",
+				"В меню ты можешь полностью настроить loadout трейтора",
+				"А ВЫ ПОМНИТЕ HOMIFORK+?",
+				"Milky хуесос и не может написать хотя-бы строки кода на своём OTSO-CITY",
+				"Тут если что есть правила, и да, они были и на оригинале",
+				"Just A Bogler сделал самую большую часть сервера"
+			],
+			en: [
+				"If someone acts suspiciously, that's not quite a reason to kill",
+				"ZCITY PLAYER tried to be kind...",
+				"Believe me, it's better not to say: lie down on the floor.",
+				"Write !skip if you want to prove that you're a noob.",
+				"The original idea of our server was to be a replacement for the original Z-CITY",
+				"DO YOU REMEMBER HOMIFORK+?",
+				"Milky is a dicksucker and can't write even a line of code on his OTSO-CITY",
+				"There are rules here, and yes, they were in the original too.",
+				"Just A Bogler made the largest portion of the server"
+			]
+		};
+
+		let currentLang = navigator.language || 'ru';
+		const tipEl = document.getElementById('text_tips');
+
+		function SelectTip() {
+			const lang = currentLang.toLowerCase().startsWith('ru') ? 'ru' : 'en';
+			const list = tips[lang];
+			const tip = list[Math.floor(Math.random() * list.length)];
+			document.querySelectorAll('[tip]').forEach(el => {
+				el.textContent = tip;
+			});
+		}
+
+		function nextTip() {
+			tipEl.style.opacity = '0';
+			setTimeout(() => {
+				SelectTip();
+				tipEl.style.opacity = '1';
+			}, 250);
+		}
+
+		SelectTip();
+		setInterval(nextTip, 10000);
+
+		const infoText = document.getElementById('info');
+		const mapText = document.getElementById('map');
+		const statusText = document.getElementById('status');
+
+		function GameDetails(servername, serverurl, mapname, maxplayers, steamid, gamemode, volume, language) {
+			if (servername) {
+				if (servername.includes('|')) {
+					const parts = servername.split('|');
+					infoText.textContent = (parts[2] || parts[parts.length - 1]).trim();
+				} else {
+					infoText.textContent = servername.trim();
+				}
+			}
+			if (mapname) {
+				mapText.textContent = mapname;
+			}
+			if (language) {
+				currentLang = language;
+				SelectTip();
+			}
+			if (typeof volume === 'number' && !Number.isNaN(volume)) {
+				music.volume = Math.max(0, Math.min(1, volume > 1 ? volume / 100 : volume));
+			}
+			playMusic();
+		}
+
+		function SetStatusChanged(status) {
+			if (status) {
+				statusText.textContent = String(status).toUpperCase();
+			}
+			playMusic();
+		}
+	</script>
+</body>
+</html>
